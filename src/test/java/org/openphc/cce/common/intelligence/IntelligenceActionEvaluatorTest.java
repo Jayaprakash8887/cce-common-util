@@ -1,5 +1,6 @@
 package org.openphc.cce.common.intelligence;
 
+import tools.jackson.databind.json.JsonMapper;
 import org.openphc.cce.common.sla.SlaThresholdReader;
 import org.openphc.cce.common.entity.Deviation;
 import org.openphc.cce.common.entity.StepInstance;
@@ -7,8 +8,8 @@ import org.openphc.cce.common.entity.ProtocolInstance;
 import org.openphc.cce.common.entity.ActionDefinition;
 import org.openphc.cce.common.entity.ProtocolDefinition;
 import org.openphc.cce.common.entity.IntelligenceEventLog;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.persistence.EntityNotFoundException;
@@ -51,7 +52,7 @@ class IntelligenceActionEvaluatorTest {
     @Mock private SlaThresholdReader slaThresholdReader;
 
     private IntelligenceActionEvaluator evaluator;
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().findAndAddModules().build();
     private SimpleMeterRegistry meterRegistry;
 
     @BeforeEach
@@ -249,10 +250,10 @@ class IntelligenceActionEvaluatorTest {
             verify(fhirExpressionEvaluator).evaluate(anyString(), anyString(), contextCaptor.capture());
 
             JsonNode context = contextCaptor.getValue();
-            assertEquals("not-started", context.get("stepStatus").asText());
-            assertEquals("overdue", context.get("slaStatus").asText());
-            assertEquals("missed", context.get("deviationType").asText());
-            assertEquals("bp-check", context.get("actionId").asText());
+            assertEquals("not-started", context.get("stepStatus").asString());
+            assertEquals("overdue", context.get("slaStatus").asString());
+            assertEquals("missed", context.get("deviationType").asString());
+            assertEquals("bp-check", context.get("actionId").asString());
             assertEquals(0, context.get("repeatIndex").asInt());
             assertTrue(context.has("daysOverdue"));
             assertTrue(context.get("daysOverdue").asLong() >= 4);
@@ -329,9 +330,9 @@ class IntelligenceActionEvaluatorTest {
             verify(fhirExpressionEvaluator).evaluate(anyString(), anyString(), contextCaptor.capture());
 
             JsonNode context = contextCaptor.getValue();
-            assertEquals("completed", context.get("stepStatus").asText());
-            assertEquals("bp-check", context.get("actionId").asText());
-            assertEquals("met", context.get("slaStatus").asText());
+            assertEquals("completed", context.get("stepStatus").asString());
+            assertEquals("bp-check", context.get("actionId").asString());
+            assertEquals("met", context.get("slaStatus").asString());
             assertFalse(context.has("completionStatus"));
             assertTrue(context.has("completedAt"));
             assertTrue(context.has("dueDate"));
@@ -442,10 +443,10 @@ class IntelligenceActionEvaluatorTest {
             assertEquals(1, result.size());
             JsonNode evalCtx = result.get(0).getEvaluationContext();
             assertNotNull(evalCtx);
-            assertEquals("not-started", evalCtx.get("stepStatus").asText());
-            assertEquals("overdue", evalCtx.get("slaStatus").asText());
-            assertEquals("missed", evalCtx.get("deviationType").asText());
-            assertEquals("bp-check", evalCtx.get("actionId").asText());
+            assertEquals("not-started", evalCtx.get("stepStatus").asString());
+            assertEquals("overdue", evalCtx.get("slaStatus").asString());
+            assertEquals("missed", evalCtx.get("deviationType").asString());
+            assertEquals("bp-check", evalCtx.get("actionId").asString());
         }
     }
 

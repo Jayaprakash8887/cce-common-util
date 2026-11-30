@@ -1,8 +1,8 @@
 package org.openphc.cce.common.event;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -19,8 +19,7 @@ class CloudEventMessageTest {
 
     @BeforeAll
     static void initMapper() {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     }
 
     // ── CloudEventMessage tests ──
@@ -45,17 +44,17 @@ class CloudEventMessageTest {
         String json = objectMapper.writeValueAsString(msg);
         JsonNode node = objectMapper.readTree(json);
 
-        assertEquals("evt-001", node.get("id").asText());
-        assertEquals("ebuzima", node.get("source").asText());
-        assertEquals("Observation", node.get("type").asText());
-        assertEquals("1.0", node.get("specversion").asText());
-        assertEquals("260225-0002-5501", node.get("subject").asText());
-        assertEquals("application/fhir+json", node.get("datacontenttype").asText());
-        assertEquals("corr-abc-123", node.get("correlationid").asText());
-        assertEquals("lab-evt-789", node.get("sourceeventid").asText());
-        assertEquals("0002", node.get("facilityid").asText());
-        assertEquals("Kigali South Health Post", node.get("facilityname").asText());
-        assertEquals("Observation", node.get("data").get("resourceType").asText());
+        assertEquals("evt-001", node.get("id").asString());
+        assertEquals("ebuzima", node.get("source").asString());
+        assertEquals("Observation", node.get("type").asString());
+        assertEquals("1.0", node.get("specversion").asString());
+        assertEquals("260225-0002-5501", node.get("subject").asString());
+        assertEquals("application/fhir+json", node.get("datacontenttype").asString());
+        assertEquals("corr-abc-123", node.get("correlationid").asString());
+        assertEquals("lab-evt-789", node.get("sourceeventid").asString());
+        assertEquals("0002", node.get("facilityid").asString());
+        assertEquals("Kigali South Health Post", node.get("facilityname").asString());
+        assertEquals("Observation", node.get("data").get("resourceType").asString());
     }
 
     @Test
@@ -122,7 +121,7 @@ class CloudEventMessageTest {
         assertNull(msg.getProtocoldefinitionid());
         assertNull(msg.getSourceeventid());
         assertNotNull(msg.getData());
-        assertEquals("Observation", msg.getData().get("resourceType").asText());
+        assertEquals("Observation", msg.getData().get("resourceType").asString());
     }
 
     @Test
@@ -179,18 +178,18 @@ class CloudEventMessageTest {
         String json = objectMapper.writeValueAsString(event);
         JsonNode node = objectMapper.readTree(json);
 
-        assertEquals(id.toString(), node.get("id").asText());
-        assertEquals("260225-0002-5501", node.get("subject").asText());
-        assertEquals(ieId.toString(), node.get("intelligenceEventId").asText());
-        assertEquals(adId.toString(), node.get("actionDefinitionId").asText());
-        assertEquals(pdId.toString(), node.get("protocolDefinitionId").asText());
-        assertEquals("CommunicationRequest", node.get("actionType").asText());
-        assertEquals("HIGH", node.get("severity").asText());
-        assertEquals("supervisor", node.get("intelligenceDestination").asText());
-        assertEquals("not-started", node.get("stepStatus").asText());
-        assertEquals("overdue", node.get("slaStatus").asText());
-        assertEquals("viral-load-check", node.get("actionId").asText());
-        assertEquals("http://example.org/PlanDefinition/hiv-treatment|1.0", node.get("protocolCanonical").asText());
+        assertEquals(id.toString(), node.get("id").asString());
+        assertEquals("260225-0002-5501", node.get("subject").asString());
+        assertEquals(ieId.toString(), node.get("intelligenceEventId").asString());
+        assertEquals(adId.toString(), node.get("actionDefinitionId").asString());
+        assertEquals(pdId.toString(), node.get("protocolDefinitionId").asString());
+        assertEquals("CommunicationRequest", node.get("actionType").asString());
+        assertEquals("HIGH", node.get("severity").asString());
+        assertEquals("supervisor", node.get("intelligenceDestination").asString());
+        assertEquals("not-started", node.get("stepStatus").asString());
+        assertEquals("overdue", node.get("slaStatus").asString());
+        assertEquals("viral-load-check", node.get("actionId").asString());
+        assertEquals("http://example.org/PlanDefinition/hiv-treatment|1.0", node.get("protocolCanonical").asString());
         assertFalse(node.has("type"));
         assertFalse(node.has("metadata"));
     }

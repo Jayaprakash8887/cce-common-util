@@ -1,6 +1,6 @@
 package org.openphc.cce.common.fhir;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.hl7.fhir.r4.model.ResourceType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,10 +48,10 @@ public class ResourceTypeDetector {
             return null;
         }
         JsonNode resourceType = data.get(RESOURCE_TYPE_FIELD);
-        if (resourceType == null || !resourceType.isTextual()) {
+        if (resourceType == null || !resourceType.isString()) {
             return null;
         }
-        String code = resourceType.asText();
+        String code = resourceType.asString();
         try {
             return ResourceType.valueOf(code);
         } catch (IllegalArgumentException e) {

@@ -1,7 +1,7 @@
 package org.openphc.cce.common.event;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.*;
 
 import java.time.OffsetDateTime;

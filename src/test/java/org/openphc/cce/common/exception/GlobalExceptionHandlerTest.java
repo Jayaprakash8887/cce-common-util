@@ -103,7 +103,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorResponse> response = handler.handleUnsupportedExpression(
                 new UnsupportedExpressionLanguageException("text/cql"));
 
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, response.getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, response.getStatusCode());
         assertTrue(response.getBody().getMessage().contains("text/cql"));
     }
 
@@ -112,7 +112,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ErrorResponse> response =
                 handler.handleFhirValidation(new DataFormatException("Unknown resource type"));
 
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, response.getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, response.getStatusCode());
         assertEquals("Unknown resource type", response.getBody().getMessage());
     }
 

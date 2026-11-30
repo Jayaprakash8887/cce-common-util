@@ -40,7 +40,7 @@ public class CommonUtilConfig { }
 ```
 
 It owns one table and has no business holding the runtime plane's entities and repositories, and a
-scan of the whole library would also replace the `ObjectMapper` Spring Boot configures for its HTTP
+scan of the whole library would also replace the `JsonMapper` Spring Boot configures for its HTTP
 layer and add a second `GlobalExceptionHandler` beside its own. Two notes if you follow that route:
 the imports belong in a scanned `@Configuration` rather than on the application class, or slice tests
 such as `@DataJpaTest` inherit them and must satisfy dependencies they have no reason to configure —
@@ -291,8 +291,21 @@ and returns whether it arrived, so an unacknowledged trigger can be recorded unp
 assumed delivered. An interrupt is re-asserted on the thread rather than swallowed.
 `KafkaTopicProperties` binds `cce.kafka.topics.*`.
 
-`AppConfig` provides the shared `ObjectMapper` — `JavaTimeModule` registered and
-`WRITE_DATES_AS_TIMESTAMPS` disabled, so timestamps serialize as ISO-8601 across every service.
+`KafkaJsonSerializer` and `KafkaJsonDeserializer` are the JSON (de)serializers every service names
+in its Kafka config. They write exactly the bytes Spring Kafka 3 wrote. Spring Kafka 4's own
+`JacksonJsonSerializer`, when named by class, uses Jackson 3's defaults: it would write a timestamp
+as an ISO string instead of a number, and sort the fields. On read they accept both timestamp forms.
+
+`AppConfig` provides the shared Jackson 3 `JsonMapper`. It keeps Jackson 2's defaults, with
+`WRITE_DATES_AS_TIMESTAMPS` disabled, so timestamps serialize as ISO-8601 across every service. It is a
+`JsonMapper` and not an `ObjectMapper` because Spring Boot 4 only backs off its own mapper for a
+`JsonMapper` bean. Java time support is built into Jackson 3, so no module is registered.
+
+`JsonColumnConfig` makes Hibernate read and write the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`)
+with `JsonColumnFormatMapper`, a Jackson 3 mapper. Hibernate 7.2's own JSON mapper uses Jackson 2 and
+cannot handle the Jackson 3 `JsonNode` fields. The mapper keeps Jackson 2's defaults, so existing rows
+read back unchanged. A service that imports this library by name and maps a JSON column must import
+`JsonColumnConfig` too.
 `FhirConfig` provides the R4 `FhirContext`. `KafkaRetryProperties` binds `cce.kafka.retry.*`
 (`max-attempts` 3, `backoff-interval-ms` 1000).
 
