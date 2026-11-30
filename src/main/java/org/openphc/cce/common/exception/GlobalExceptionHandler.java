@@ -61,13 +61,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnsupportedExpressionLanguageException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedExpression(UnsupportedExpressionLanguageException ex) {
         log.warn("Unsupported expression language: {}", ex.getLanguage());
-        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        return buildResponse(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     }
 
     @ExceptionHandler(DataFormatException.class)
     public ResponseEntity<ErrorResponse> handleFhirValidation(DataFormatException ex) {
         log.warn("FHIR validation failure: {}", ex.getMessage());
-        return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        return buildResponse(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

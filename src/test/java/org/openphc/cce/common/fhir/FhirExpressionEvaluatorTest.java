@@ -1,9 +1,9 @@
 package org.openphc.cce.common.fhir;
 
+import tools.jackson.databind.json.JsonMapper;
 import ca.uhn.fhir.context.FhirContext;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,8 +20,7 @@ class FhirExpressionEvaluatorTest {
     @BeforeEach
     void setUp() {
         FhirContext fhirContext = FhirContext.forR4();
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
+        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
         service = new FhirExpressionEvaluator(fhirContext);
     }
 

@@ -24,7 +24,7 @@ plugins {
     id 'java-library'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
-    id 'org.sonarqube' version '6.3.1.5724'
+    id 'org.sonarqube' version '7.6.0.18749'
 }
 
 group = 'org.openphc.cce'
@@ -50,31 +50,31 @@ repositories {
 // applying the boot plugin (which would try to build an executable jar).
 dependencyManagement {
     imports {
-        mavenBom "org.springframework.boot:spring-boot-dependencies:3.4.2"
+        mavenBom "org.springframework.boot:spring-boot-dependencies:4.0.10"
     }
 }
 
 ext {
     johnzonVersion = '2.0.2'
-    hapiVersion = '7.6.0'
+    hapiVersion = '9.0.0'
 }
 
 dependencies {
     // `api` for anything that appears in a public signature, so consumers get it transitively.
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
     // GlobalExceptionHandler is a @RestControllerAdvice; every consumer already has web.
-    api 'org.springframework.boot:spring-boot-starter-web'
-    api 'org.springframework.kafka:spring-kafka'
+    api 'org.springframework.boot:spring-boot-starter-webmvc'
+    api 'org.springframework.boot:spring-boot-starter-kafka'
     api 'io.micrometer:micrometer-core'
     api "ca.uhn.hapi.fhir:hapi-fhir-base:${hapiVersion}"
     api "ca.uhn.hapi.fhir:hapi-fhir-structures-r4:${hapiVersion}"
-    api 'com.fasterxml.jackson.core:jackson-databind'
+    api 'tools.jackson.core:jackson-databind'
 
     // Required at runtime but never referenced from source — do not remove as "unused".
     // FhirContext needs a hapi-fhir-caching-* module for its internal caches, and HAPI's FHIRPath
     // engine loads org.fhir.ucum classes eagerly (NoClassDefFoundError without it).
     runtimeOnly "ca.uhn.hapi.fhir:hapi-fhir-caching-caffeine:${hapiVersion}"
-    runtimeOnly 'org.fhir:ucum:1.0.8'
+    runtimeOnly 'org.fhir:ucum:1.0.11'
 
     // JSONLogic evaluation
     implementation "org.apache.johnzon:johnzon-jsonlogic:${johnzonVersion}"
@@ -89,6 +89,8 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Gradle 9 no longer puts the JUnit Platform launcher on the test classpath itself.
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
 }
