@@ -7,9 +7,10 @@
 | Requirement | Version |
 |---|---|
 | JDK | 21 (Gradle toolchain) |
-| Gradle | wrapper included — `./gradlew` |
-| Spring Boot BOM | 3.4.2 (dependency management only; the Boot plugin is not applied) |
-| HAPI FHIR | 7.6.0 |
+| Gradle | 9.9.3, wrapper included — `./gradlew` |
+| Spring Boot BOM | 4.0.10 (dependency management only; the Boot plugin is not applied) |
+| HAPI FHIR | 9.0.0 |
+| Jackson | 3 (`tools.jackson`); annotations stay in `com.fasterxml.jackson.annotation` |
 
 No database, broker or other running service is needed. Every test here is a unit test.
 
