@@ -8,7 +8,7 @@
 |---|---|
 | JDK | 21 (Gradle toolchain) |
 | Gradle | 9.9.3, wrapper included — `./gradlew` |
-| Spring Boot BOM | 4.0.10 (dependency management only; the Boot plugin is not applied) |
+| Spring Boot BOM | 4.2.0 (dependency management only; the Boot plugin is not applied) |
 | HAPI FHIR | 9.0.0 |
 | Jackson | 3 (`tools.jackson`); annotations stay in `com.fasterxml.jackson.annotation` |
 

@@ -3,7 +3,7 @@
 Shared library for the CCE services: the persistence model, FHIR parsing, and the behaviour that
 more than one service needs.
 
-**Coordinates**: `org.openphc.cce:cce-common-util:2.0.0` · Java 21 · Spring Boot BOM 4.0.10 · HAPI FHIR 9.0.0 · Jackson 3
+**Coordinates**: `org.openphc.cce:cce-common-util:2.0.0` · Java 21 · Spring Boot BOM 4.2.0 · HAPI FHIR 9.0.0 · Jackson 3
 
 This is a plain `java-library` — it applies Spring's dependency management but not the Boot plugin,
 so it produces a jar and no runnable application.
