@@ -302,10 +302,16 @@ as an ISO string instead of a number, and sort the fields. On read they accept b
 `JsonMapper` bean. Java time support is built into Jackson 3, so no module is registered.
 
 `JsonColumnConfig` makes Hibernate read and write the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`)
-with Hibernate's Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in Hibernate 7.4). When Jackson 2 is
-also on the classpath, Hibernate would otherwise pick its Jackson 2 mapper, which cannot handle the
-Jackson 3 `JsonNode` fields. The Jackson 3 mapper keeps Jackson 2's defaults, so existing rows read
-back unchanged. A service that imports this library by name and maps a JSON column must import
+with Hibernate's Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in Hibernate 7.4).
+
+- This library does not depend on Jackson 2. A service can still get it from another library. For
+  example, `cce-collector-service` gets it from HAPI's FHIR validator (`org.hl7.fhir.validation`).
+- When Jackson 2 is on the classpath, Hibernate picks its Jackson 2 mapper by itself. That mapper
+  cannot handle the Jackson 3 `JsonNode` fields. `JsonColumnConfig` makes sure the Jackson 3 mapper is
+  used.
+- "Jackson 2's defaults" means settings only: the Jackson 3 mapper is built with
+  `builderWithJackson2Defaults()`. For example, it keeps the field order instead of sorting fields.
+  So rows written before the move to Jackson 3 read back unchanged. A service that imports this library by name and maps a JSON column must import
 `JsonColumnConfig` too.
 `FhirConfig` provides the R4 `FhirContext`. `KafkaRetryProperties` binds `cce.kafka.retry.*`
 (`max-attempts` 3, `backoff-interval-ms` 1000).
