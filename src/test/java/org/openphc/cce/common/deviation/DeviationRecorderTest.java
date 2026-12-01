@@ -39,7 +39,7 @@ class DeviationRecorderTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+        objectMapper = JsonMapper.builder().build();
         service = new DeviationRecorder(deviationRepository, objectMapper);
     }
 

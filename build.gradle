@@ -50,7 +50,7 @@ repositories {
 // applying the boot plugin (which would try to build an executable jar).
 dependencyManagement {
     imports {
-        mavenBom "org.springframework.boot:spring-boot-dependencies:4.0.10"
+        mavenBom "org.springframework.boot:spring-boot-dependencies:4.2.0"
     }
 }
 

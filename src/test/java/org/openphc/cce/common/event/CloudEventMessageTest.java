@@ -19,7 +19,7 @@ class CloudEventMessageTest {
 
     @BeforeAll
     static void initMapper() {
-        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+        objectMapper = JsonMapper.builder().build();
     }
 
     // ── CloudEventMessage tests ──

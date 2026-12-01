@@ -30,7 +30,7 @@ class FhirExpressionEvaluatorErrorPathsTest {
     @BeforeEach
     void setUp() {
         fhirContext = FhirContext.forR4();
-        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+        objectMapper = JsonMapper.builder().build();
         service = new FhirExpressionEvaluator(fhirContext);
     }
 

@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ResourceTypeDetectorTest {
 
-    private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     private ResourceTypeDetector detector;
 
     @BeforeEach

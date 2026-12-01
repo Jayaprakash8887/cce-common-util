@@ -52,7 +52,7 @@ class IntelligenceActionEvaluatorTest {
     @Mock private SlaThresholdReader slaThresholdReader;
 
     private IntelligenceActionEvaluator evaluator;
-    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().findAndAddModules().build();
+    private final ObjectMapper objectMapper = JsonMapper.builder().findAndAddModules().build();
     private SimpleMeterRegistry meterRegistry;
 
     @BeforeEach

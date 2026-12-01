@@ -291,21 +291,42 @@ and returns whether it arrived, so an unacknowledged trigger can be recorded unp
 assumed delivered. An interrupt is re-asserted on the thread rather than swallowed.
 `KafkaTopicProperties` binds `cce.kafka.topics.*`.
 
-`KafkaJsonSerializer` and `KafkaJsonDeserializer` are the JSON (de)serializers every service names
-in its Kafka config. They write exactly the bytes Spring Kafka 3 wrote. Spring Kafka 4's own
-`JacksonJsonSerializer`, when named by class, uses Jackson 3's defaults: it would write a timestamp
-as an ISO string instead of a number, and sort the fields. On read they accept both timestamp forms.
+**JSON.** The services use Jackson 3's defaults everywhere. This library adds no JSON mapper of its
+own:
 
-`AppConfig` provides the shared Jackson 3 `JsonMapper`. It keeps Jackson 2's defaults, with
-`WRITE_DATES_AS_TIMESTAMPS` disabled, so timestamps serialize as ISO-8601 across every service. It is a
-`JsonMapper` and not an `ObjectMapper` because Spring Boot 4 only backs off its own mapper for a
-`JsonMapper` bean. Java time support is built into Jackson 3, so no module is registered.
+- REST bodies go through the `JsonMapper` Spring Boot configures.
+- Kafka messages go through Spring Kafka's own `JacksonJsonSerializer` and `JacksonJsonDeserializer`,
+  which each service names in its Kafka config.
 
-`JsonColumnConfig` makes Hibernate read and write the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`)
-with `JsonColumnFormatMapper`, a Jackson 3 mapper. Hibernate 7.2's own JSON mapper uses Jackson 2 and
-cannot handle the Jackson 3 `JsonNode` fields. The mapper keeps Jackson 2's defaults, so existing rows
-read back unchanged. A service that imports this library by name and maps a JSON column must import
-`JsonColumnConfig` too.
+What Jackson 3's defaults mean on the wire:
+
+- The fields of a class are written sorted A-Z. A record keeps its declaration order.
+- `java.time` fields are written as ISO strings, for example `"2026-04-01T10:30:15.123+02:00"`.
+- On read, unknown fields are ignored, but a `null` for an `int`, `long` or `boolean` field is an error.
+- Before the move, Spring Kafka 3's serializer wrote `java.time` fields as numbers, for example
+  `"detectedAt":1775032215.123`. This was the case for `IntelligenceTriggerEvent.detectedAt`, and for
+  the `time` of a CloudEvent the Matcher copied to a DLQ. Such messages still read:
+  `CloudEventMessageKafkaTest` checks both.
+- The collector's CloudEvent `time` is a `String`. It goes out exactly as the sender wrote it, before
+  and after.
+
+**JSON columns** (`@JdbcTypeCode(SqlTypes.JSON)`, all `JsonNode`) use Hibernate's Jackson 3 mapper.
+Each service that maps them sets this in its `application.yml`:
+
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate:
+        type:
+          json_format_mapper: jackson3
+```
+
+Why it is needed: Hibernate 7.4 picks its JSON mapper by what is on the classpath, Jackson 2 first.
+The services have no Jackson 2, but their tests can: the embedded Kafka broker in the Matcher and
+Intelligence tests brings it. Hibernate's Jackson 2 mapper cannot read or write Jackson 3's
+`JsonNode`, so without the line those JSON columns break.
+
 `FhirConfig` provides the R4 `FhirContext`. `KafkaRetryProperties` binds `cce.kafka.retry.*`
 (`max-attempts` 3, `backoff-interval-ms` 1000).
 

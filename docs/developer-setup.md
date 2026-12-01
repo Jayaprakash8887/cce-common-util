@@ -8,7 +8,7 @@
 |---|---|
 | JDK | 21 (Gradle toolchain) |
 | Gradle | 9.9.3, wrapper included — `./gradlew` |
-| Spring Boot BOM | 4.0.10 (dependency management only; the Boot plugin is not applied) |
+| Spring Boot BOM | 4.2.0 (dependency management only; the Boot plugin is not applied) |
 | HAPI FHIR | 9.0.0 |
 | Jackson | 3 (`tools.jackson`); annotations stay in `com.fasterxml.jackson.annotation` |
 
@@ -75,8 +75,8 @@ Two consequences worth keeping in mind when adding to it:
 - The Collector Service is the exception, and the reason the distinction matters: it imports
   `FhirConfig`, `ClinicalEventTimeExtractor` and `KafkaTopicProperties` by name in a
   `CommonUtilConfig`, so nothing else here reaches it. It owns one table and should not hold the
-  runtime plane's entities and repositories — and a full scan would replace the `ObjectMapper` Spring
-  Boot configures for its HTTP layer and add a second `GlobalExceptionHandler` beside its own. Adding
+  runtime plane's entities and repositories — and a full scan would add a second
+  `GlobalExceptionHandler` beside its own. Adding
   a bean here does not reach that service; adding one it needs means adding it to that import list.
 
 ## Adding a shared entity
