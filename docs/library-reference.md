@@ -310,15 +310,22 @@ What Jackson 3's defaults mean on the wire:
 - The collector's CloudEvent `time` is a `String`. It goes out exactly as the sender wrote it, before
   and after.
 
-`JsonColumnConfig` pins Hibernate to its Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in
-Hibernate 7.4) for the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`).
+**JSON columns** (`@JdbcTypeCode(SqlTypes.JSON)`, all `JsonNode`) use Hibernate's Jackson 3 mapper.
+Each service that maps them sets this in its `application.yml`:
 
-- Hibernate picks a JSON mapper by what is on the classpath. Pinning it means a new dependency cannot
-  switch the JSON columns to another mapper.
-- The mapper uses Jackson 3's defaults, like the rest. Rows written before still read: field order
-  does not matter on read, and unknown fields are ignored.
-- A service that imports this library by name and maps a JSON column must import `JsonColumnConfig`
-  too.
+```yaml
+spring:
+  jpa:
+    properties:
+      hibernate:
+        type:
+          json_format_mapper: jackson3
+```
+
+Why it is needed: Hibernate 7.4 picks its JSON mapper by what is on the classpath, Jackson 2 first.
+The services have no Jackson 2, but their tests can: the embedded Kafka broker in the Matcher and
+Intelligence tests brings it. Hibernate's Jackson 2 mapper cannot read or write Jackson 3's
+`JsonNode`, so without the line those JSON columns break.
 
 `FhirConfig` provides the R4 `FhirContext`. `KafkaRetryProperties` binds `cce.kafka.retry.*`
 (`max-attempts` 3, `backoff-interval-ms` 1000).
