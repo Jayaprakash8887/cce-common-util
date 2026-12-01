@@ -301,10 +301,14 @@ own:
 What Jackson 3's defaults mean on the wire:
 
 - The fields of a class are written sorted A-Z. A record keeps its declaration order.
-- Times are written as ISO strings, for example `"2026-04-01T10:30:15.123+02:00"`.
+- `java.time` fields are written as ISO strings, for example `"2026-04-01T10:30:15.123+02:00"`.
 - On read, unknown fields are ignored, but a `null` for an `int`, `long` or `boolean` field is an error.
-- Messages written before the move to Jackson 3 have the time as a number (`1775032215.123`). They
-  still read: `CloudEventMessageKafkaTest` checks this.
+- Before the move, Spring Kafka 3's serializer wrote `java.time` fields as numbers, for example
+  `"detectedAt":1775032215.123`. This was the case for `IntelligenceTriggerEvent.detectedAt`, and for
+  the `time` of a CloudEvent the Matcher copied to a DLQ. Such messages still read:
+  `CloudEventMessageKafkaTest` checks both.
+- The collector's CloudEvent `time` is a `String`. It goes out exactly as the sender wrote it, before
+  and after.
 
 `JsonColumnConfig` pins Hibernate to its Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in
 Hibernate 7.4) for the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`).
