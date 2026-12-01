@@ -39,7 +39,7 @@ org.openphc.cce.common
 ├── event/       CloudEvents envelope and the intelligence trigger payload
 ├── kafka/       IntelligenceTriggerProducer, topic properties
 ├── exception/   GlobalExceptionHandler and its error body
-├── config/      shared ObjectMapper, FhirContext, retry properties
+├── config/      FhirContext, JSON columns, retry properties
 └── support/     UUIDv7 generator
 ```
 

@@ -20,7 +20,7 @@ class FhirExpressionEvaluatorTest {
     @BeforeEach
     void setUp() {
         FhirContext fhirContext = FhirContext.forR4();
-        objectMapper = JsonMapper.builderWithJackson2Defaults().build();
+        objectMapper = JsonMapper.builder().build();
         service = new FhirExpressionEvaluator(fhirContext);
     }
 

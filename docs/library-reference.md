@@ -291,25 +291,28 @@ and returns whether it arrived, so an unacknowledged trigger can be recorded unp
 assumed delivered. An interrupt is re-asserted on the thread rather than swallowed.
 `KafkaTopicProperties` binds `cce.kafka.topics.*`.
 
-`KafkaJsonSerializer` and `KafkaJsonDeserializer` are the JSON (de)serializers every service names
-in its Kafka config. They write exactly the bytes Spring Kafka 3 wrote. Spring Kafka 4's own
-`JacksonJsonSerializer`, when named by class, uses Jackson 3's defaults: it would write a timestamp
-as an ISO string instead of a number, and sort the fields. On read they accept both timestamp forms.
+**JSON.** The services use Jackson 3's defaults everywhere. This library adds no JSON mapper of its
+own:
 
-`AppConfig` provides the shared Jackson 3 `JsonMapper`. It is built with
-`builderWithJackson2Defaults()`, which keeps the JSON settings used before Jackson 3, with
-`WRITE_DATES_AS_TIMESTAMPS` disabled, so timestamps serialize as ISO-8601 across every service. It is a
-`JsonMapper` and not an `ObjectMapper` because Spring Boot 4 only backs off its own mapper for a
-`JsonMapper` bean. Java time support is built into Jackson 3, so no module is registered.
+- REST bodies go through the `JsonMapper` Spring Boot configures.
+- Kafka messages go through Spring Kafka's own `JacksonJsonSerializer` and `JacksonJsonDeserializer`,
+  which each service names in its Kafka config.
+
+What Jackson 3's defaults mean on the wire:
+
+- The fields of a class are written sorted A-Z. A record keeps its declaration order.
+- Times are written as ISO strings, for example `"2026-04-01T10:30:15.123+02:00"`.
+- On read, unknown fields are ignored, but a `null` for an `int`, `long` or `boolean` field is an error.
+- Messages written before the move to Jackson 3 have the time as a number (`1775032215.123`). They
+  still read: `CloudEventMessageKafkaTest` checks this.
 
 `JsonColumnConfig` pins Hibernate to its Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in
 Hibernate 7.4) for the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`).
 
 - Hibernate picks a JSON mapper by what is on the classpath. Pinning it means a new dependency cannot
   switch the JSON columns to another mapper.
-- The mapper is built with `builderWithJackson2Defaults()`: the JSON settings used before Jackson 3.
-  For example, it keeps the field order instead of sorting fields. So rows written before the move to
-  Jackson 3 read back unchanged.
+- The mapper uses Jackson 3's defaults, like the rest. Rows written before still read: field order
+  does not matter on read, and unknown fields are ignored.
 - A service that imports this library by name and maps a JSON column must import `JsonColumnConfig`
   too.
 
