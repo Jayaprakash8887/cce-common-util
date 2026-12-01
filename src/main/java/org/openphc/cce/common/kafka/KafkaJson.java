@@ -11,8 +11,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>It writes the same bytes Spring Kafka 3 wrote, so the message format does not change with the
  * move to Spring Kafka 4. Spring Kafka 4's own serializers, when named by class, build a mapper with
  * Jackson 3's defaults: they would write a {@code java.time} value as an ISO string instead of a
- * number, and sort the fields. This mapper keeps Jackson 2's defaults and the two settings Spring
- * Kafka 3 added ({@code DEFAULT_VIEW_INCLUSION} and {@code FAIL_ON_UNKNOWN_PROPERTIES} off).
+ * number, and sort the fields. This mapper is built with {@code builderWithJackson2Defaults()} (the
+ * JSON settings used before Jackson 3) plus the two settings Spring Kafka 3 added ({@code DEFAULT_VIEW_INCLUSION} and {@code FAIL_ON_UNKNOWN_PROPERTIES} off).
  *
  * <p>On read it accepts both forms of a timestamp, the number and the ISO string.
  */

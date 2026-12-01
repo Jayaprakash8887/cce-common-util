@@ -15,7 +15,8 @@ public class AppConfig {
      * its own mapper when it finds a {@code JsonMapper} bean, so declaring an {@code ObjectMapper}
      * would leave two in the context.
      *
-     * <p>Built with Jackson 2's defaults, so the move to Jackson 3 changes nothing on the wire —
+     * <p>Built with {@code builderWithJackson2Defaults()}, the JSON settings used before Jackson 3, so
+     * the move to Jackson 3 changes nothing on the wire —
      * Jackson 3 otherwise sorts properties alphabetically and rejects a null for a primitive.
      * Java time support is built into Jackson 3; it no longer needs a module.
      */

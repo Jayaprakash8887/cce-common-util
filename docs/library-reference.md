@@ -296,24 +296,23 @@ in its Kafka config. They write exactly the bytes Spring Kafka 3 wrote. Spring K
 `JacksonJsonSerializer`, when named by class, uses Jackson 3's defaults: it would write a timestamp
 as an ISO string instead of a number, and sort the fields. On read they accept both timestamp forms.
 
-`AppConfig` provides the shared Jackson 3 `JsonMapper`. It keeps Jackson 2's defaults, with
+`AppConfig` provides the shared Jackson 3 `JsonMapper`. It is built with
+`builderWithJackson2Defaults()`, which keeps the JSON settings used before Jackson 3, with
 `WRITE_DATES_AS_TIMESTAMPS` disabled, so timestamps serialize as ISO-8601 across every service. It is a
 `JsonMapper` and not an `ObjectMapper` because Spring Boot 4 only backs off its own mapper for a
 `JsonMapper` bean. Java time support is built into Jackson 3, so no module is registered.
 
-`JsonColumnConfig` makes Hibernate read and write the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`)
-with Hibernate's Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in Hibernate 7.4).
+`JsonColumnConfig` pins Hibernate to its Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in
+Hibernate 7.4) for the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`).
 
-- This library and the services' own code use only Jackson 3. But a library a service uses can still
-  bring the Jackson 2 jar. For example, `cce-collector-service` validates FHIR with HAPI's validator
-  (`org.hl7.fhir.validation`), which uses Jackson 2 inside. Even its newest version (7.0.8) does.
-- When Jackson 2 is on the classpath, Hibernate picks its Jackson 2 mapper by itself. That mapper
-  cannot handle the Jackson 3 `JsonNode` fields. `JsonColumnConfig` makes sure the Jackson 3 mapper is
-  used.
-- "Jackson 2's defaults" means settings only: the Jackson 3 mapper is built with
-  `builderWithJackson2Defaults()`. For example, it keeps the field order instead of sorting fields.
-  So rows written before the move to Jackson 3 read back unchanged. A service that imports this library by name and maps a JSON column must import
-`JsonColumnConfig` too.
+- Hibernate picks a JSON mapper by what is on the classpath. Pinning it means a new dependency cannot
+  switch the JSON columns to another mapper.
+- The mapper is built with `builderWithJackson2Defaults()`: the JSON settings used before Jackson 3.
+  For example, it keeps the field order instead of sorting fields. So rows written before the move to
+  Jackson 3 read back unchanged.
+- A service that imports this library by name and maps a JSON column must import `JsonColumnConfig`
+  too.
+
 `FhirConfig` provides the R4 `FhirContext`. `KafkaRetryProperties` binds `cce.kafka.retry.*`
 (`max-attempts` 3, `backoff-interval-ms` 1000).
 

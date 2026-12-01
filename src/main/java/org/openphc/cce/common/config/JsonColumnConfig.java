@@ -7,11 +7,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Points Hibernate at its Jackson 3 mapper ({@link Jackson3JsonFormatMapper}) for every JSON column.
+ * Pins Hibernate to its Jackson 3 mapper ({@link Jackson3JsonFormatMapper}) for every JSON column.
  *
- * <p>When Jackson 2 is also on the classpath, Hibernate would pick its Jackson 2 mapper, which fails on
- * the Jackson 3 {@code JsonNode} fields of the entities. The Jackson 3 mapper keeps Jackson 2's
- * defaults, so rows written before the move to Jackson 3 read back unchanged.
+ * <p>Hibernate picks a JSON mapper by what is on the classpath. Pinning it means a new dependency
+ * cannot switch the JSON columns to another mapper. The mapper is built with
+ * {@code builderWithJackson2Defaults()}, the JSON settings used before Jackson 3, so rows written
+ * before the move read back unchanged.
  */
 @Configuration
 public class JsonColumnConfig {
