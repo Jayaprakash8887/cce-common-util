@@ -304,8 +304,9 @@ as an ISO string instead of a number, and sort the fields. On read they accept b
 `JsonColumnConfig` makes Hibernate read and write the JSON columns (`@JdbcTypeCode(SqlTypes.JSON)`)
 with Hibernate's Jackson 3 mapper (`Jackson3JsonFormatMapper`, new in Hibernate 7.4).
 
-- This library does not depend on Jackson 2. A service can still get it from another library. For
-  example, `cce-collector-service` gets it from HAPI's FHIR validator (`org.hl7.fhir.validation`).
+- This library and the services' own code use only Jackson 3. But a library a service uses can still
+  bring the Jackson 2 jar. For example, `cce-collector-service` validates FHIR with HAPI's validator
+  (`org.hl7.fhir.validation`), which uses Jackson 2 inside. Even its newest version (7.0.8) does.
 - When Jackson 2 is on the classpath, Hibernate picks its Jackson 2 mapper by itself. That mapper
   cannot handle the Jackson 3 `JsonNode` fields. `JsonColumnConfig` makes sure the Jackson 3 mapper is
   used.
