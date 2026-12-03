@@ -121,18 +121,6 @@ public class DeviationRecorder {
         return inserted;
     }
 
-    // ── Withdrawing a deviation ──
-
-    /**
-     * The deviations of the given types recorded against a step — at most one per type.
-     */
-    public List<Deviation> findDeviations(StepInstance step, Collection<DeviationType> deviationTypes) {
-        if (deviationTypes.isEmpty()) {
-            return List.of();
-        }
-        return deviationRepository.findByStepInstance_IdAndDeviationTypeIn(step.getId(), deviationTypes);
-    }
-
     /** The deviations of one type recorded against any of the given steps. */
     public List<Deviation> findDeviations(Collection<StepInstance> steps, DeviationType deviationType) {
         if (steps.isEmpty()) {
@@ -143,66 +131,15 @@ public class DeviationRecorder {
     }
 
     /**
-     * Withdraw a step's deviations of the given types: the verdict they stood for was reached before
-     * the evidence that overturns it had arrived.
-     *
-     * @return the deviations withdrawn
-     * @see #withdrawDeviation
+     * Replace a deviation's metadata. For example, a late event shows a step was done after an
+     * {@code ORDER_VIOLATION} was recorded against the step that followed it. That step is then added
+     * to the violation's {@code incompletePrerequisites}. An empty map is stored as null, as
+     * {@link #recordDeviation(StepInstance, DeviationType, Map)} stores it.
      */
-    public List<Deviation> withdrawDeviations(StepInstance step, Collection<DeviationType> deviationTypes,
-                                              String reason) {
-        List<Deviation> withdrawn = findDeviations(step, deviationTypes);
-        for (Deviation deviation : withdrawn) {
-            withdrawDeviation(deviation, reason);
-        }
-        return withdrawn;
-    }
-
-    /**
-     * Withdraw a deviation that a later-arriving event has shown never happened — work judged late or
-     * out of order only because its event was delivered late.
-     *
-     * <h2>A delete, not a status</h2>
-     * The row is deleted. A deviation is a statement that something went wrong; one that did not go
-     * wrong is not a deviation in some other state. Most readers already treat "no row" as "no
-     * deviation": Insights, the ClickHouse rollups that read {@code deviations FINAL}, and the unique
-     * {@code (step_instance_id, deviation_type)} key. The delete reaches ClickHouse through CDC:
-     * {@code deviation} is {@code REPLICA IDENTITY FULL}, so Debezium's delete event carries the whole
-     * old row, which the {@code deviations} ReplacingMergeTree takes as {@code _is_deleted = 1} in the
-     * same partition as the original, and every {@code FINAL} read drops it. One reader does not yet:
-     * the daily trend view {@code mv_deviation_trends_mv} in cce-data-pipeline counts every row that
-     * lands, so it counts the delete row too, and a withdrawn deviation still adds to that day's
-     * count. The record of the withdrawal is the step's history row for the revised verdict and this
-     * log line.
-     *
-     * <h2>Intelligence already raised is not recalled</h2>
-     * An intelligence action the deviation raised has been published and possibly delivered. There is
-     * no recall: its {@code intelligence_event_log} row stays, with a {@code deviation_id} that no
-     * longer resolves, which is what tells a reader the alert was raised for a deviation since
-     * withdrawn. Nothing raises a new one for the withdrawal.
-     */
-    public void withdrawDeviation(Deviation deviation, String reason) {
-        deviationRepository.delete(deviation);
-        StepInstance step = deviation.getStepInstance();
-        log.info("Withdrew {} deviation: deviationId={}, stepId={}, actionId={}, intelligenceEventId={} — {}",
-                deviation.getDeviationType(), deviation.getId(),
-                step != null ? step.getId() : null, step != null ? step.getActionId() : null,
-                deviation.getIntelligenceEventId(), reason);
-        if (deviation.getIntelligenceEventId() != null) {
-            log.warn("Deviation {} was withdrawn after it raised intelligence event {} — that action stands "
-                    + "and is not recalled", deviation.getId(), deviation.getIntelligenceEventId());
-        }
-    }
-
-    /**
-     * Replace a deviation's metadata — for an {@code ORDER_VIOLATION} some, but not all, of whose
-     * outstanding prerequisites a later-arriving event has shown were done in time. An empty map is
-     * stored as null, as {@link #recordDeviation(StepInstance, DeviationType, Map)} stores it.
-     */
-    public Deviation reviseMetadata(Deviation deviation, Map<String, Object> metadata) {
+    public Deviation updateMetadata(Deviation deviation, Map<String, Object> metadata) {
         deviation.setMetadata(metadata == null || metadata.isEmpty() ? null : objectMapper.valueToTree(metadata));
         Deviation saved = deviationRepository.save(deviation);
-        log.info("Revised {} deviation metadata: deviationId={}", deviation.getDeviationType(), deviation.getId());
+        log.info("Updated {} deviation metadata: deviationId={}", deviation.getDeviationType(), deviation.getId());
         return saved;
     }
 }

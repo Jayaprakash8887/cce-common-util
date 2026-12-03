@@ -188,36 +188,7 @@ class DeviationRecorderTest {
         verifyNoInteractions(deviationRepository);
     }
 
-    // --- Withdrawal ---
-
-    @Test
-    void withdrawDeviations_deletesTheStepsDeviationsOfTheGivenTypes() {
-        StepInstance step = buildStep(buildProtocolInstance(), SlaStatus.MISSED);
-        Deviation overdue = Deviation.builder().id(UUID.randomUUID()).stepInstance(step)
-                .deviationType(DeviationType.OVERDUE).build();
-        Deviation missed = Deviation.builder().id(UUID.randomUUID()).stepInstance(step)
-                .deviationType(DeviationType.MISSED).intelligenceEventId(UUID.randomUUID()).build();
-        List<DeviationType> types = List.of(DeviationType.OVERDUE, DeviationType.MISSED);
-        when(deviationRepository.findByStepInstance_IdAndDeviationTypeIn(step.getId(), types))
-                .thenReturn(List.of(overdue, missed));
-
-        List<Deviation> withdrawn = service.withdrawDeviations(step, types, "test");
-
-        assertEquals(List.of(overdue, missed), withdrawn);
-        // A delete, which CDC carries to ClickHouse as _is_deleted = 1; no status column to keep in step.
-        verify(deviationRepository).delete(overdue);
-        verify(deviationRepository).delete(missed);
-        verify(deviationRepository, never()).save(any());
-    }
-
-    @Test
-    void withdrawDeviations_withNothingRecorded_deletesNothing() {
-        StepInstance step = buildStep(buildProtocolInstance(), SlaStatus.OVERDUE);
-        when(deviationRepository.findByStepInstance_IdAndDeviationTypeIn(any(), any())).thenReturn(List.of());
-
-        assertEquals(List.of(), service.withdrawDeviations(step, List.of(DeviationType.MISSED), "test"));
-        verify(deviationRepository, never()).delete(any());
-    }
+    // --- Lookup and metadata ---
 
     @Test
     void findDeviations_forNoSteps_queriesNothing() {
@@ -226,15 +197,26 @@ class DeviationRecorderTest {
     }
 
     @Test
-    void reviseMetadata_replacesItAndStoresAnEmptyMapAsNull() {
+    void findDeviations_looksUpTheStepsById() {
+        StepInstance step = buildStep(buildProtocolInstance(), SlaStatus.MET);
+        Deviation violation = Deviation.builder().id(UUID.randomUUID()).stepInstance(step)
+                .deviationType(DeviationType.ORDER_VIOLATION).build();
+        when(deviationRepository.findByStepInstance_IdInAndDeviationType(List.of(step.getId()),
+                DeviationType.ORDER_VIOLATION)).thenReturn(List.of(violation));
+
+        assertEquals(List.of(violation), service.findDeviations(List.of(step), DeviationType.ORDER_VIOLATION));
+    }
+
+    @Test
+    void updateMetadata_replacesItAndStoresAnEmptyMapAsNull() {
         Deviation deviation = Deviation.builder().id(UUID.randomUUID())
                 .deviationType(DeviationType.ORDER_VIOLATION).build();
         when(deviationRepository.save(any(Deviation.class))).thenAnswer(i -> i.getArgument(0));
 
-        service.reviseMetadata(deviation, Map.of("incompletePrerequisites", List.of("a")));
-        assertEquals("a", deviation.getMetadata().get("incompletePrerequisites").get(0).asString());
+        service.updateMetadata(deviation, Map.of("incompletePrerequisites", List.of("a", "b")));
+        assertEquals("b", deviation.getMetadata().get("incompletePrerequisites").get(1).asString());
 
-        service.reviseMetadata(deviation, Map.of());
+        service.updateMetadata(deviation, Map.of());
         assertNull(deviation.getMetadata());
     }
 

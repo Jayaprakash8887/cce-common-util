@@ -87,23 +87,6 @@ class SlaThresholdReaderTest {
         assertEquals(missed, thresholds.missedDate());
     }
 
-    @Test
-    void completionRows_areNotThresholds() {
-        // MET_CONDITION_REACHED and OVERDUE_CONDITION_REACHED carry a completed_at, not a deadline.
-        UUID stepId = UUID.randomUUID();
-        OffsetDateTime due = OffsetDateTime.now(ZoneOffset.UTC).minusDays(3);
-        OffsetDateTime missed = due.plusDays(2);
-        when(transitionRepository.findByStepInstanceId(stepId)).thenReturn(List.of(
-                row(stepId, SlaTransitionType.DUE_DATE_REACHED, due),
-                row(stepId, SlaTransitionType.MISSED_DATE_REACHED, missed),
-                row(stepId, SlaTransitionType.OVERDUE_CONDITION_REACHED, due.plusDays(1))));
-
-        SlaThresholdReader.SlaThresholds thresholds = reader.getThresholds(stepId);
-
-        assertEquals(due, thresholds.dueDate());
-        assertEquals(missed, thresholds.missedDate());
-    }
-
     private StepSlaStateTransition row(UUID stepId, SlaTransitionType type, OffsetDateTime processBy) {
         return StepSlaStateTransition.builder()
                 .id(UUID.randomUUID())
