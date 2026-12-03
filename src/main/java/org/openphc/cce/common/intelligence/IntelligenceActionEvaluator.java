@@ -260,8 +260,7 @@ public class IntelligenceActionEvaluator {
             eventLog = intelligenceEventLogRepository.save(eventLog);
 
             if (deviation != null && deviation.getIntelligenceEventId() == null) {
-                deviation.setIntelligenceEventId(eventId);
-                deviationRepository.save(deviation);
+                stampDeviation(deviation, eventId);
             }
 
             log.info("Intelligence action fired: actionId={}, definition={}, eventId={}, published={}",
@@ -271,6 +270,24 @@ public class IntelligenceActionEvaluator {
         } finally {
             MDC.remove("intelligenceEventId");
         }
+    }
+
+    /**
+     * Record on the deviation the first intelligence event it raised.
+     *
+     * <p>A conditional {@code UPDATE}, not a save of the loaded entity. The deviation may have been
+     * withdrawn (deleted) while its trigger was published. An entity update would then hit 0 rows and
+     * roll back this event log, although the trigger has already gone out. The {@code UPDATE} takes the
+     * row lock only now, after the publish, and holds it to commit. So the loaded copy, set to match,
+     * cannot then miss its row.
+     */
+    private void stampDeviation(Deviation deviation, UUID eventId) {
+        if (deviationRepository.stampIntelligenceEvent(deviation.getId(), eventId) == 0) {
+            log.info("Deviation {} not stamped with intelligence event {}: withdrawn, or already stamped",
+                    deviation.getId(), eventId);
+            return;
+        }
+        deviation.setIntelligenceEventId(eventId);
     }
 
     /** A step's SLA status as its lowercase code, or null while no threshold has been judged. */

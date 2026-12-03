@@ -95,6 +95,7 @@ class IntelligenceActionEvaluatorTest {
                 return log;
             });
             when(intelligenceTriggerProducer.publishAndConfirm(any())).thenReturn(true);
+            when(deviationRepository.stampIntelligenceEvent(eq(deviation.getId()), any())).thenReturn(1);
 
             List<IntelligenceEventLog> result = evaluator.evaluateOnDeviation(step, deviation);
 
@@ -130,9 +131,10 @@ class IntelligenceActionEvaluatorTest {
             assertEquals(List.of("patient"), event.getParticipantTypes());
             assertEquals("missed", event.getTriggerReason());
 
-            // Deviation.intelligenceEventId set
-            verify(deviationRepository).save(deviation);
-            assertNotNull(deviation.getIntelligenceEventId());
+            // Deviation.intelligenceEventId set, by a conditional UPDATE rather than a save
+            verify(deviationRepository).stampIntelligenceEvent(deviation.getId(), event.getId());
+            verify(deviationRepository, never()).save(any());
+            assertEquals(event.getId(), deviation.getIntelligenceEventId());
 
             // Event log saved twice (unpublished → published)
             verify(intelligenceEventLogRepository, times(2)).save(any(IntelligenceEventLog.class));
@@ -415,7 +417,41 @@ class IntelligenceActionEvaluatorTest {
 
             // Should not overwrite existing intelligenceEventId
             verify(deviationRepository, never()).save(any());
+            verify(deviationRepository, never()).stampIntelligenceEvent(any(), any());
             assertEquals(existingEventId, deviation.getIntelligenceEventId());
+        }
+
+        @Test
+        void deviationWithdrawnWhileItsTriggerWasPublished_keepsTheEventLog() {
+            // The Step SLA Service deleted the deviation (a late-arriving event showed the work was in
+            // time) while this trigger was being published. The stamp finds no row. That must not fail:
+            // the trigger has gone out, so its event log has to survive.
+            StepInstance step = buildStep("bp-check", SlaStatus.OVERDUE);
+            Deviation deviation = buildDeviation(step, DeviationType.MISSED);
+            ActionDefinition actionDef = buildActionDefinition();
+
+            mockParserReturnsIntelligenceActions(step, List.of(
+                    buildIntelligenceAction("bp-high-alert", "text/jsonlogic", "{\"==\": [1, 1]}",
+                            "http://openphc.org/ActivityDefinition/alert|1.0")));
+
+            when(fhirExpressionEvaluator.evaluate(anyString(), anyString(), any()))
+                    .thenReturn(true);
+            when(actionDefinitionService.resolveByCanonical(anyString())).thenReturn(actionDef);
+            when(intelligenceEventLogRepository.save(any(IntelligenceEventLog.class))).thenAnswer(i -> {
+                IntelligenceEventLog log = i.getArgument(0);
+                if (log.getId() == null) log.setId(UUID.randomUUID());
+                return log;
+            });
+            when(intelligenceTriggerProducer.publishAndConfirm(any())).thenReturn(true);
+            when(deviationRepository.stampIntelligenceEvent(eq(deviation.getId()), any())).thenReturn(0);
+
+            List<IntelligenceEventLog> result = evaluator.evaluateOnDeviation(step, deviation);
+
+            assertEquals(1, result.size());
+            assertTrue(result.get(0).isPublished());
+            verify(deviationRepository, never()).save(any());
+            // The loaded copy is left alone, so flushing it cannot issue an UPDATE for the deleted row.
+            assertNull(deviation.getIntelligenceEventId());
         }
 
         @Test
