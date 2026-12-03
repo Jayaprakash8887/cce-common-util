@@ -33,6 +33,17 @@ package org.openphc.cce.common.enums;
  * existing ones without renumbering, and the constructor arguments are mandatory, so a constant cannot
  * be added without being placed.
  *
+ * <h2>Revising a verdict</h2>
+ * A deadline is judged when it falls, from what has been recorded by then. An event delivered after
+ * that — a facility that was offline, a replay, a back-fill — can carry a clinical time showing the work
+ * <em>was</em> done in time. Deadlines are judged by when the work happened, not by when its event
+ * arrived, so the Step SLA Service then revises the breach: {@code OVERDUE}/{@code MISSED} to
+ * {@link #MET} for work done by the due date, {@code MISSED} to {@code OVERDUE} for work done late but by
+ * the missed date, withdrawing the deviations the revised verdict no longer supports. That is a
+ * deliberate, evidence-driven step backwards, made by its own code path from the step's
+ * {@code completed_at}; {@link #canReplace} stays forward-only, because it guards against something
+ * else — two rows of one step applied out of order on a retry.
+ *
  * @see StepStatus
  * @see SlaTransitionType
  */
@@ -45,17 +56,21 @@ public enum SlaStatus {
     OVERDUE(20, false),
 
     /**
-     * The missed threshold passed and the event had not arrived by then. Terminal: a later event still
-     * sets {@link StepStatus#COMPLETED}, but the SLA stays missed.
+     * The missed threshold passed and the event had not arrived by then. Terminal for an event whose
+     * clinical time is after the missed date: it still sets {@link StepStatus#COMPLETED}, but the SLA
+     * stays missed. An event that arrives late but records work done earlier revises it — see
+     * <em>Revising a verdict</em> above.
      */
     MISSED(30, false),
 
     /**
-     * The SLA was satisfied — the event arrived before the step's {@code due_date}. Terminal.
+     * The SLA was satisfied — the work was recorded (clinical time) by the step's {@code due_date}.
+     * Terminal.
      *
-     * <p>Written only over null, when the step's {@code MET_CONDITION_REACHED} row is applied. It says
-     * the step met its due date, which a step some deadline has already judged cannot be told
-     * retrospectively. Ranked with {@link #MISSED}, so no breach replaces it either.
+     * <p>Written over null by {@link #canReplace}, when the step's {@code MET_CONDITION_REACHED} row is
+     * applied. Over a breach only by the explicit revision described above, never by
+     * {@link #canReplace}. Ranked with {@link #MISSED}, so no breach replaces it either: a step's
+     * {@code completed_at} never changes once written, so nothing can later make on-time work late.
      */
     MET(30, true);
 

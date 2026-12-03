@@ -3,9 +3,10 @@ package org.openphc.cce.common.enums;
 /**
  * A scheduled SLA transition: one row in {@code step_sla_state_transition} stands for one of these.
  *
- * <p>Two of them are deadlines the step may cross — the due date and the missed date — and one is a
- * condition the step has already satisfied: {@link #MET_CONDITION_REACHED}, written when the work is
- * recorded by the due date. All three are schedules in the same sense: a row says <em>there is a
+ * <p>Two of them are deadlines the step may cross — the due date and the missed date — and two are
+ * conditions the step has already satisfied when its work is recorded: {@link #MET_CONDITION_REACHED},
+ * recorded by the due date, and {@link #OVERDUE_CONDITION_REACHED}, recorded late but by the missed
+ * date. All four are schedules in the same sense: a row says <em>there is a
  * verdict to reach here</em>, and the Step SLA Service reaches it when the row comes round.
  *
  * <p>The names describe what the row stands for, not a from/to pair. A crossed threshold implies no
@@ -44,7 +45,26 @@ public enum SlaTransitionType {
      * <p>Carries no breach status and no deviation: nothing is breached by work arriving early, and
      * there is nothing deviant about it.
      */
-    MET_CONDITION_REACHED(null, null);
+    MET_CONDITION_REACHED(null, null),
+
+    /**
+     * The step's work was recorded after its due date but by its missed date (inclusive). Written by
+     * Matcher at the moment the completing event lands, like {@link #MET_CONDITION_REACHED}, with a
+     * {@code process_by} of that {@code completed_at}; only for a step that has a missed date, since
+     * without one the due-date row's {@link SlaStatus#OVERDUE} is already the whole verdict.
+     *
+     * <p>Most of the time it changes nothing: the due-date row has already made the step
+     * {@code OVERDUE}. It exists for the event that arrives <em>after</em> the missed date had passed
+     * on the wall clock, when the step was written off as {@link SlaStatus#MISSED} for want of
+     * evidence the event then supplies. Its clinical time says the step was late but not missed, so
+     * the Step SLA Service revises the verdict to {@code OVERDUE} and withdraws the {@code MISSED}
+     * deviation — deadlines are judged by when the work happened, not by when its event arrived.
+     *
+     * <p>Like {@link #MET_CONDITION_REACHED} it is not a threshold: it carries no breach status of its
+     * own. The {@code OVERDUE} it settles on is the due-date row's breach, and the deviation for it
+     * is that row's.
+     */
+    OVERDUE_CONDITION_REACHED(null, null);
 
     private final SlaStatus breachStatus;
     private final DeviationType breachDeviation;
@@ -56,7 +76,8 @@ public enum SlaTransitionType {
 
     /**
      * The SLA status a step reaches if it had <em>not</em> been completed by this threshold, or null
-     * for {@link #MET_CONDITION_REACHED}, which is not a threshold and cannot be breached.
+     * for {@link #MET_CONDITION_REACHED} and {@link #OVERDUE_CONDITION_REACHED}, which are not
+     * thresholds and cannot be breached.
      */
     public SlaStatus breachStatus() {
         return breachStatus;

@@ -105,7 +105,15 @@ class EnumValuesTest {
         // breached by work arriving early, and there is nothing deviant about it.
         assertNull(SlaTransitionType.MET_CONDITION_REACHED.breachStatus());
         assertNull(SlaTransitionType.MET_CONDITION_REACHED.breachDeviation());
-        assertEquals(3, SlaTransitionType.values().length);
+        assertEquals(4, SlaTransitionType.values().length);
+    }
+
+    @Test
+    void overdueConditionReachedIsNoBreachEither() {
+        // A completion recorded late but by the missed date: the OVERDUE it settles on is the due-date
+        // row's breach, so it has none of its own to record.
+        assertNull(SlaTransitionType.OVERDUE_CONDITION_REACHED.breachStatus());
+        assertNull(SlaTransitionType.OVERDUE_CONDITION_REACHED.breachDeviation());
     }
 
     @Test
