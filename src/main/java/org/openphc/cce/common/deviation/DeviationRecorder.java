@@ -53,8 +53,9 @@ public class DeviationRecorder {
      * A step has at most one deviation per type, and every caller already guarantees it before calling:
      * an {@code OVERDUE} or {@code MISSED} is raised only when its {@code sla_status} write succeeds,
      * which {@link org.openphc.cce.common.enums.SlaStatus#canReplace} allows once, and an
-     * {@code ORDER_VIOLATION} only when a step completes, which it does once. So nothing looks for an
-     * existing row first. The {@code deviation_step_type_key} unique constraint is the guarantee: a
+     * {@code ORDER_VIOLATION} when a step completes, which it does once, or later when a predecessor's
+     * event shows it was done after the step, and then only after the caller found no
+     * {@code ORDER_VIOLATION} on the step. So nothing here looks for an existing row first. The {@code deviation_step_type_key} unique constraint is the guarantee: a
      * duplicate means one of those rules broke, and it fails the transaction rather than being quietly
      * skipped. A pre-check would not have stopped two concurrent inserts anyway — both would find
      * nothing.
@@ -163,13 +164,16 @@ public class DeviationRecorder {
      *
      * <h2>A delete, not a status</h2>
      * The row is deleted. A deviation is a statement that something went wrong; one that did not go
-     * wrong is not a deviation in some other state, and every reader — Insights, the ClickHouse
-     * rollups, the unique {@code (step_instance_id, deviation_type)} key — already treats "no row" as
-     * "no deviation". The delete reaches ClickHouse through CDC with no reader changing:
+     * wrong is not a deviation in some other state. Most readers already treat "no row" as "no
+     * deviation": Insights, the ClickHouse rollups that read {@code deviations FINAL}, and the unique
+     * {@code (step_instance_id, deviation_type)} key. The delete reaches ClickHouse through CDC:
      * {@code deviation} is {@code REPLICA IDENTITY FULL}, so Debezium's delete event carries the whole
      * old row, which the {@code deviations} ReplacingMergeTree takes as {@code _is_deleted = 1} in the
-     * same partition as the original, and every {@code FINAL} read drops it. The record of the
-     * withdrawal is the step's history row for the revised verdict and this log line.
+     * same partition as the original, and every {@code FINAL} read drops it. One reader does not yet:
+     * the daily trend view {@code mv_deviation_trends_mv} in cce-data-pipeline counts every row that
+     * lands, so it counts the delete row too, and a withdrawn deviation still adds to that day's
+     * count. The record of the withdrawal is the step's history row for the revised verdict and this
+     * log line.
      *
      * <h2>Intelligence already raised is not recalled</h2>
      * An intelligence action the deviation raised has been published and possibly delivered. There is

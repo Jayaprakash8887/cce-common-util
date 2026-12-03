@@ -209,6 +209,65 @@ class ClinicalEventTimeExtractorTest {
     }
 
     @Nested
+    class TimeOfDay {
+
+        private ClinicalEventTimeExtractor.ClinicalTime authoredOn(String value) {
+            return extractor.extractWithPrecision(ResourceType.MedicationRequest, json(
+                    "{ \"resourceType\": \"MedicationRequest\", \"authoredOn\": \"" + value + "\" }"));
+        }
+
+        @Test
+        void aTimeWithAnOffset_hasATimeOfDay() {
+            ClinicalEventTimeExtractor.ClinicalTime clinicalTime = authoredOn("2026-07-16T09:15:00+03:00");
+            assertEquals(OffsetDateTime.of(2026, 7, 16, 6, 15, 0, 0, ZoneOffset.UTC), clinicalTime.time());
+            assertTrue(clinicalTime.timeOfDay());
+        }
+
+        @Test
+        void aTimeInUtc_hasATimeOfDay() {
+            assertTrue(authoredOn("2026-07-16T09:15:00Z").timeOfDay());
+            assertTrue(authoredOn("2026-07-16T09:15:00.250Z").timeOfDay());
+        }
+
+        @Test
+        void aDate_hasNoTimeOfDay() {
+            // FHIR means the whole day, so it cannot order two events on 16 July.
+            ClinicalEventTimeExtractor.ClinicalTime clinicalTime = authoredOn("2026-07-16");
+            assertNotNull(clinicalTime.time());
+            assertFalse(clinicalTime.timeOfDay());
+        }
+
+        @Test
+        void aYearOrAMonth_hasNoTimeOfDay() {
+            assertFalse(authoredOn("2026").timeOfDay());
+            assertFalse(authoredOn("2026-07").timeOfDay());
+        }
+
+        @Test
+        void aTimeWithNoOffset_hasNoTimeOfDay() {
+            // Invalid FHIR, but HAPI reads it in the JVM's zone: it could be any zone's clock.
+            ClinicalEventTimeExtractor.ClinicalTime clinicalTime = authoredOn("2026-07-16T09:15:00");
+            assertNotNull(clinicalTime.time());
+            assertFalse(clinicalTime.timeOfDay());
+        }
+
+        @Test
+        void extract_givesTheSameTimeAsExtractWithPrecision() {
+            JsonNode data = json("""
+                    { "resourceType": "MedicationRequest", "authoredOn": "2026-07-16" }
+                    """);
+            assertEquals(extractor.extractWithPrecision(ResourceType.MedicationRequest, data).time(),
+                    extractor.extract(ResourceType.MedicationRequest, data));
+        }
+
+        @Test
+        void nothingToExtract_isNull() {
+            assertNull(extractor.extractWithPrecision(ResourceType.CarePlan, json("{}")));
+            assertNull(extractor.extractWithPrecision(ResourceType.Observation, json("{ \"status\": \"final\" }")));
+        }
+    }
+
+    @Nested
     class SafeFallback {
 
         @Test

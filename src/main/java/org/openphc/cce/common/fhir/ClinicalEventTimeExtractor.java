@@ -3,6 +3,7 @@ package org.openphc.cce.common.fhir;
 import tools.jackson.databind.JsonNode;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import ca.uhn.fhir.model.api.TemporalPrecisionEnum;
 import org.hl7.fhir.r4.model.DateTimeType;
 import org.hl7.fhir.r4.model.ResourceType;
 import org.slf4j.Logger;
@@ -40,6 +41,14 @@ import java.util.function.Function;
  * <p>The extractor is intentionally best-effort: an unmapped resource type, a missing field, or an
  * unparseable value returns {@code null}, and the caller falls back to the envelope time. This means
  * the change can only ever <em>improve</em> accuracy where a clinical field is present, never regress.
+ *
+ * <h2>Precision</h2>
+ * A value can be a year ({@code 2026}), a month ({@code 2026-07}), a day ({@code 2026-07-16}) or a time
+ * of day ({@code 2026-07-16T09:15:00+03:00}). All of them resolve to an instant: the start of the year,
+ * month or day. But FHIR means a date as the whole day, not its first moment. So
+ * {@code 2026-07-16} cannot say whether a prescription came before or after vitals taken at 09:15 that
+ * day. A caller that orders events by their times asks {@link #extractWithPrecision} and uses only a
+ * value with a time of day.
  */
 @Component
 public class ClinicalEventTimeExtractor {
@@ -100,6 +109,16 @@ public class ClinicalEventTimeExtractor {
      * missing field, or unparseable value) — the caller should then fall back to the envelope time
      */
     public OffsetDateTime extract(ResourceType resourceType, JsonNode data) {
+        ClinicalTime clinicalTime = extractWithPrecision(resourceType, data);
+        return clinicalTime == null ? null : clinicalTime.time();
+    }
+
+    /**
+     * {@link #extract}, and whether the value has a time of day (see {@link ClinicalTime}).
+     *
+     * @return the clinical time and its precision, or {@code null} when {@link #extract} returns null
+     */
+    public ClinicalTime extractWithPrecision(ResourceType resourceType, JsonNode data) {
         if (resourceType == null || data == null || data.isNull()) {
             return null;
         }
@@ -113,7 +132,7 @@ public class ClinicalEventTimeExtractor {
             return null;
         }
         for (TimeCandidate candidate : candidates) {
-            OffsetDateTime resolved = candidate.resolve(data, raw -> parseFhirDate(resourceType, raw));
+            ClinicalTime resolved = candidate.resolve(data, raw -> parseFhirDate(resourceType, raw));
             if (resolved != null) {
                 return resolved;
             }
@@ -123,17 +142,33 @@ public class ClinicalEventTimeExtractor {
     }
 
     /**
+     * A clinical time, and whether it has a time of day.
+     *
+     * <p>{@code timeOfDay} is true for a value precise to the minute or finer, with an offset, such as
+     * {@code 2026-07-16T09:15:00+03:00}. FHIR requires an offset on any value that has a time. It is
+     * false for a year, a month or a date, such as {@code 2026-07-16}: {@code time} is then the start of
+     * that period in the JVM's zone, and it cannot order two events inside the period. It is also false
+     * for a time with no offset, which could be any zone's clock.
+     *
+     * @param time      the instant the value resolves to, in UTC
+     * @param timeOfDay whether the value says when in the day the act happened
+     */
+    public record ClinicalTime(OffsetDateTime time, boolean timeOfDay) {}
+
+    /**
      * Lenient FHIR date/dateTime/instant parsing via HAPI, which handles partial precision
      * ({@code 2026}, {@code 2026-03}, {@code 2026-03-15}) as well as full timestamps with offsets.
      * Returns {@code null} (and meters) for unparseable values rather than throwing.
      */
-    private OffsetDateTime parseFhirDate(ResourceType resourceType, String raw) {
+    private ClinicalTime parseFhirDate(ResourceType resourceType, String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
         try {
-            Date value = new DateTimeType(raw).getValue();
-            return value == null ? null : value.toInstant().atOffset(ZoneOffset.UTC);
+            DateTimeType parsed = new DateTimeType(raw);
+            Date value = parsed.getValue();
+            return value == null ? null
+                    : new ClinicalTime(value.toInstant().atOffset(ZoneOffset.UTC), hasTimeOfDay(parsed));
         } catch (Exception e) {
             Counter.builder("cce.clinical_time.unparseable")
                     .description("Events carrying a clinical-time value that could not be parsed")
@@ -142,6 +177,12 @@ public class ClinicalEventTimeExtractor {
             log.warn("Unparseable clinical date '{}' on resourceType={} — falling back", raw, resourceType);
             return null;
         }
+    }
+
+    /** Whether a parsed value is precise to the minute or finer, with an offset (see {@link ClinicalTime}). */
+    private static boolean hasTimeOfDay(DateTimeType parsed) {
+        return parsed.getPrecision().ordinal() >= TemporalPrecisionEnum.MINUTE.ordinal()
+                && parsed.getTimeZone() != null;
     }
 
     private static TimeCandidate field(String name) {
@@ -161,7 +202,7 @@ public class ClinicalEventTimeExtractor {
      * {@code bound} ("end"/"start") when that field is a {@code Period}.
      */
     private record TimeCandidate(String field, String bound) {
-        OffsetDateTime resolve(JsonNode data, Function<String, OffsetDateTime> parser) {
+        ClinicalTime resolve(JsonNode data, Function<String, ClinicalTime> parser) {
             JsonNode node = data.get(field);
             if (node == null || node.isNull()) {
                 return null;

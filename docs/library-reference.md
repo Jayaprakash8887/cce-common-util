@@ -157,6 +157,16 @@ every list — after that same Period's `start`. Parsing is lenient (HAPI `DateT
 `2026-03` resolve), and an unmapped type, absent field or unparseable value returns null with a
 counter incremented, leaving the caller to fall back to the envelope time.
 
+A partial value is not a time of day. `2026-07-16` resolves to midnight, but FHIR means the whole
+day. It cannot say whether a prescription that day came before or after vitals at 09:15. So a caller
+that orders events uses `extractWithPrecision`. It returns the time and a `timeOfDay` flag:
+
+- `2026-07-16T09:15:00+03:00` → time of day.
+- `2026`, `2026-07`, `2026-07-16` → not a time of day.
+- `2026-07-16T09:15:00` (no offset, which FHIR forbids) → not a time of day.
+
+`extract` still returns the time alone.
+
 It is here because two services need the same answer from the same payload: the Collector Service
 stamps `inbound_event_log.event_time` with it, and the Matcher Service bases a completed step's
 `completed_at` — and therefore its SLA verdict and every dependent step's due date — on it. They held
